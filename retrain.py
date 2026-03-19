@@ -90,7 +90,18 @@ def fetch_data(source):
             ["python", str(BASE / "data" / "generate_data.py")], check=True
         )
         return pd.read_csv(DATA_PATH)
-    if source in ("hud", "rentcast", "zillow"):
+    if source == "zillow":
+        logging.info("Fetching Zillow ZORI data...")
+        subprocess.run(
+            ["python3", str(BASE / "data" / "fetch_zillow.py")], check=True
+        )
+        logging.info("Regenerating training data with ZORI base rents...")
+        subprocess.run(
+            ["python3", str(BASE / "data" / "generate_data.py")], check=True
+        )
+        return pd.read_csv(DATA_PATH)
+
+    if source in ("hud", "rentcast"):
         logging.warning(
             f"Source '{source}' not yet implemented — falling back to existing data"
         )
