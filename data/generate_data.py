@@ -1,5 +1,19 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+
+
+def load_base_rents() -> dict:
+    """Load ZORI base rents if available, else return empty dict (uses ZIP_DATA fallback)."""
+    zori_path = Path(__file__).parent / "zillow_base_rents.csv"
+    if not zori_path.exists():
+        return {}
+    df = pd.read_csv(zori_path, dtype={"zip_code": str})
+    result = dict(zip(df["zip_code"], df["zori_rent"]))
+    source_counts = df["source"].value_counts().to_dict()
+    print(f"Loaded ZORI base rents: {source_counts}")
+    return result
 
 # Seed for reproducibility
 np.random.seed(42)
@@ -48,9 +62,12 @@ ZIP_DATA = [
 
 ROWS_PER_ZIP = 40
 
+zori_rents = load_base_rents()
+
 records = []
 
-for zip_code, neighborhood, base_rent, median_income, pop_density, walk_score in ZIP_DATA:
+for zip_code, neighborhood, hardcoded_rent, median_income, pop_density, walk_score in ZIP_DATA:
+    base_rent = zori_rents.get(str(zip_code), hardcoded_rent)
     for _ in range(ROWS_PER_ZIP):
         beds = np.random.choice([1, 2, 3, 4], p=[0.3, 0.4, 0.2, 0.1])
         baths = min(beds + np.random.choice([0, 1], p=[0.6, 0.4]), 4)
